@@ -173,8 +173,16 @@ function startCaptionObserver() {
 // ── Transcript ───────────────────────────────────────────────────────────────
 
 function appendToTranscript(text) {
-  if (transcript.length > 0 && transcript[transcript.length - 1].text === text) return;
-  transcript.push({ text, timestamp: Date.now() });
+  if (!text) return;
+  const last = transcript.length > 0 ? transcript[transcript.length - 1].text : '';
+  if (last === text) return;
+  // Caption element grows word-by-word — if new text starts with the last
+  // captured line, update in place rather than adding a duplicate growing entry.
+  if (text.startsWith(last) && last.length > 0) {
+    transcript[transcript.length - 1] = { text, timestamp: Date.now() };
+  } else {
+    transcript.push({ text, timestamp: Date.now() });
+  }
   try { chrome.storage.local.set({ meetnote_transcript: transcript }); } catch { /* context gone */ }
   updateTranscriptUI();
 }
