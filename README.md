@@ -62,21 +62,34 @@ cd meetnote
 python3 -m pip install -r requirements.txt
 ```
 
-### 2 — Start the backend
+### 2 — Add your API key
 
 ```bash
-export ANTHROPIC_API_KEY=sk-ant-...
+cp .env.example .env
+# Edit .env and paste your key — get one at console.anthropic.com → API Keys
+```
+
+`.env` contents:
+```
+ANTHROPIC_API_KEY=sk-ant-your-key-here
+```
+
+> `.env` is gitignored and never committed.
+
+### 3 — Start the backend
+
+```bash
 uvicorn server.main:app --reload
 # → http://localhost:8000
 ```
 
-### 3 — Load the extension
+### 4 — Load the extension
 
 1. Chrome → `chrome://extensions`
 2. Enable **Developer mode** (top-right toggle)
 3. **Load unpacked** → select the `extension/` folder
 4. Open any Google Meet call
-5. Enable captions (CC button in the Meet toolbar)
+5. Enable captions (CC button in the Meet bottom toolbar)
 6. The **MeetNote** panel appears on the right
 
 Hit **Analyze** after a few minutes of conversation. Action items and commitments appear in the panel. Hit **Copy Markdown** to export.
@@ -290,3 +303,4 @@ meetnote/
 ---
 
 > Built with Claude Code · inference via Anthropic claude-haiku-4-5
+ rev

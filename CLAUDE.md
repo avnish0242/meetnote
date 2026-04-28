@@ -15,8 +15,10 @@ Built in ~3 hours as a product-engineer take-home. Scope is one precise feature 
 ## Commands
 
 ```bash
-# Run the backend
-export ANTHROPIC_API_KEY=sk-ant-...
+# Add your API key once (gitignored)
+cp .env.example .env   # then paste your key inside .env
+
+# Run the backend (key loaded automatically from .env)
 uvicorn server.main:app --reload
 
 # Run all tests (no API key needed)

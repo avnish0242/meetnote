@@ -1,7 +1,10 @@
 import os
 import anthropic
+from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+load_dotenv()  # loads ANTHROPIC_API_KEY from .env if present
 
 from server.models import AnalyzeRequest, AnalyzeResponse
 from server.analyzer import TranscriptAnalyzer, AnalysisError
