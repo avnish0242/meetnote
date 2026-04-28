@@ -57,12 +57,17 @@ function injectPanel() {
 
 // ── Caption Scraping ─────────────────────────────────────────────────────────
 
-// Attribute selectors are more stable than class names across Meet UI updates.
-// IMPORTANT: Verify the correct selector by inspecting the DOM before your demo.
+// jsname selectors are more stable than class names across Meet UI updates.
+// Multiple selectors tried in order — Meet's DOM shifts between versions.
 const CAPTION_SELECTORS = [
-  '[jsname="tgaKEf"]',  // primary live caption container (verified 2024-2025)
-  '[jsname="YSxPC"]',   // alternate in some Meet versions
-  '.CNusmb span',       // class-based fallback (less stable)
+  '[jsname="tgaKEf"]',         // caption text span (2024–2025)
+  '[jsname="YSxPC"]',          // caption wrapper (alternate)
+  '[jsname="tgaKEf"] span',    // nested span variant
+  '[jscontroller="SS8YOc"]',   // controller-based (some 2025 builds)
+  '[aria-live="polite"] span', // ARIA-based: most version-stable fallback
+  '[aria-live="polite"]',      // ARIA container itself
+  '.a4cQT span',               // class fallback (2024 builds)
+  '.CNusmb span',              // class fallback (older builds)
 ];
 
 function findCaptionEl() {
@@ -73,12 +78,21 @@ function findCaptionEl() {
   return null;
 }
 
+// Called by the Refresh button — shows debug info in status bar if nothing found.
 function scrapeCurrentCaption() {
   const el = findCaptionEl();
   if (el) {
     appendToTranscript(el.textContent.trim());
+    updateStatus(`Captured via: ${el.tagName.toLowerCase()}${el.className ? '.' + el.className.split(' ')[0] : ''}`);
   } else {
-    updateStatus('No captions found — enable CC in Meet first.');
+    // Try to find any caption-like element to help diagnose selector mismatch.
+    const ariaLive = document.querySelector('[aria-live]');
+    const hint = ariaLive
+      ? `Found aria-live="${ariaLive.getAttribute('aria-live')}" but no text — are captions on?`
+      : 'No caption element found. Enable CC in Meet, then click Refresh.';
+    updateStatus(hint);
+    console.debug('[MeetNote] Tried selectors:', CAPTION_SELECTORS);
+    console.debug('[MeetNote] aria-live elements on page:', document.querySelectorAll('[aria-live]'));
   }
 }
 
