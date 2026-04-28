@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pip install *)",
+      "Bash(python3 -m pip install -r /Users/avnishkumar/meetnote/requirements.txt -q)",
+      "Bash(python3 -m pytest tests/ -v)",
+      "Bash(git init *)",
+      "Bash(git add *)"
+    ]
+  }
+}
