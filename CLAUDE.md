@@ -130,9 +130,28 @@ First test suite called `os.environ["ANTHROPIC_API_KEY"]` at module import time.
 **Deprecated clipboard API**
 `document.execCommand('copy')` returns `false` silently in modern Chrome. Claude used it. Replaced with `navigator.clipboard.writeText()`.
 
+### The debugging session — what actually happened after initial build
+
+The initial build passed all 16 tests but failed in the real Meet environment. This is where Claude Code earned its keep as a pair debugger, not just a scaffolder.
+
+**DOM selector mismatch (3 iterations)**
+The `[jsname="tgaKEf"]` selector that Claude suggested (and that worked in 2024 builds) didn't match the current Meet DOM. Claude's initial fix attempt — adding `[aria-live="polite"]` selectors — was technically correct but wrong in context: it matched Meet's *system announcements* (mic status, join alerts) not caption text. I had to understand *why* aria-live was wrong and redirect Claude to a position-based fallback that reads mutation targets in the lower viewport. Claude generated the `findCaptionInMutation()` function once I described the constraint precisely.
+
+**Extension context invalidation**
+After reloading the extension without refreshing the Meet tab, the MutationObserver kept firing with a dead chrome API context, throwing "Extension context invalidated." Claude's first fix (`contextAlive()` using `chrome.runtime.id`) was the right pattern but missed the initial `chrome.storage.local.get` call at boot. Required two iterations to guard all chrome API callsites.
+
+**System message filtering cascade**
+Each iteration of the selector fix exposed new categories of leaked text: notification popups, Material Design icon names (`arrow_downward`, `mic_none`), UI labels. Claude generated the filter patterns quickly once I gave it examples, but I had to identify the examples by looking at what the panel was actually capturing — Claude couldn't see the DOM.
+
+**Silent error swallowing**
+"Claude unavailable" in the panel with no useful information was a missing `logger.error()` call. Once I added logging, the actual error was clear immediately: account had no API credits. Claude had generated a catch-all `except` block (correct for the no-broken-states requirement) but without logging. This cost 20 minutes of debugging time that a single log line would have prevented.
+
+**The debugging pattern that worked**
+Describe the symptom + what you've already ruled out. "The panel shows 'Claude unavailable' — server is running (200 OK), key is in .env, curl hits the endpoint — what's getting swallowed?" produced the right fix immediately. Vague bug reports ("it doesn't work") produced irrelevant suggestions.
+
 ### The meta-lesson
 
-Claude compressed 80+ minutes of boilerplate writing into ~10 minutes of prompt iteration. Its failure modes were: hallucinated APIs (confident and specific, easy to miss), architecture decisions made without knowing the constraint set, and prompt outputs that looked correct but broke downstream. Calibrating trust means: trust the boilerplate, verify the APIs, own the architecture, and treat the prompt as code that needs to be tested.
+Claude compressed 80+ minutes of boilerplate writing into ~10 minutes of prompt iteration. Its failure modes were: hallucinated APIs (confident and specific, easy to miss), architecture decisions made without knowing the constraint set, prompt outputs that looked correct but broke downstream, and fixes that were locally correct but missed adjacent callsites. Calibrating trust means: trust the boilerplate, verify the APIs, own the architecture, and treat the prompt as code that needs to be tested.
 
 ---
 

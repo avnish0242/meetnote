@@ -16,9 +16,10 @@ _PROMPT_TEMPLATE = """\
 You are a meeting assistant. Analyze this transcript and return ONLY valid JSON — \
 no markdown, no explanation, no code fences.
 
-Extract two things:
-1. action_items: explicit tasks where someone is assigned to do something (who, what, by when).
-2. commitments: first-person statements where someone promises or agrees to deliver something, \
+Extract three things:
+1. summary: one sentence (max 20 words) describing what the meeting was about.
+2. action_items: explicit tasks where someone is assigned to do something (who, what, by when).
+3. commitments: first-person statements where someone promises or agrees to deliver something, \
 even informally. Look for: "I'll", "I will", "I can", "let me", "I'll check", "I'll send". \
 Ignore rhetorical questions ("should we look into that?") and third-party observations.
 
@@ -29,6 +30,7 @@ Transcript:
 
 Return this exact JSON structure:
 {{
+  "summary": "one sentence about what was discussed",
   "action_items": [
     {{"assignee": "name or 'unknown'", "task": "...", "deadline": "... or 'not specified'"}}
   ],
@@ -67,6 +69,7 @@ class TranscriptAnalyzer:
             raise AnalysisError(f"Claude returned non-JSON output: {raw!r}") from exc
 
         return AnalysisResult(
+            summary=data.get("summary"),
             action_items=[ActionItem(**item) for item in data.get("action_items", [])],
             commitments=[Commitment(**c) for c in data.get("commitments", [])],
         )

@@ -271,11 +271,16 @@ function renderResult(result) {
   const outputEl = document.getElementById('mn-output');
   let html = '';
 
+  if (result.summary) {
+    html += `<p class="mn-summary">${esc(result.summary)}</p>`;
+  }
+
   const items = result.action_items || [];
   if (items.length) {
     html += '<h4>Action Items</h4><ul>';
     items.forEach(i => {
-      html += `<li><strong>${esc(i.assignee)}</strong>: ${esc(i.task)} <em class="mn-deadline">(${esc(i.deadline)})</em></li>`;
+      const assignee = i.assignee === 'unknown' ? 'Speaker' : esc(i.assignee);
+      html += `<li><strong>${assignee}</strong>: ${esc(i.task)} <em class="mn-deadline">(${esc(i.deadline)})</em></li>`;
     });
     html += '</ul>';
   } else {
@@ -308,9 +313,14 @@ function copyToClipboard() {
   const date = new Date().toISOString().split('T')[0];
   let md = `## MeetNote — ${date}\n\n`;
 
+  if (lastResult.summary) {
+    md += `> ${lastResult.summary}\n\n`;
+  }
+
   (lastResult.action_items || []).forEach(i => {
     if (!md.includes('### Action Items')) md += '### Action Items\n';
-    md += `- [ ] **${i.assignee}**: ${i.task} _(${i.deadline})_\n`;
+    const assignee = i.assignee === 'unknown' ? 'Speaker' : i.assignee;
+    md += `- [ ] **${assignee}**: ${i.task} _(${i.deadline})_\n`;
   });
 
   const commits = lastResult.commitments || [];

@@ -22,6 +22,7 @@ class Commitment(BaseModel):
 
 
 class AnalysisResult(BaseModel):
+    summary: Optional[str] = None
     action_items: list[ActionItem] = []
     commitments: list[Commitment] = []
 

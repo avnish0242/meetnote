@@ -5,7 +5,13 @@
       "Bash(python3 -m pip install -r /Users/avnishkumar/meetnote/requirements.txt -q)",
       "Bash(python3 -m pytest tests/ -v)",
       "Bash(git init *)",
-      "Bash(git add *)"
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(python3 -m pip install python-dotenv -q)",
+      "Bash(python3 -m uvicorn server.main:app --reload)",
+      "Bash(pkill -f \"uvicorn server.main:app\")",
+      "Read(//tmp/**)",
+      "Bash(curl -s -X POST http://localhost:8000/analyze -H 'Content-Type: application/json' -d '{\"transcript\":[{\"text\":\"I will send the report by Friday\",\"timestamp\":1000}]}')"
     ]
   }
 }
