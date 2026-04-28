@@ -85,9 +85,20 @@ const SYSTEM_MSG_PATTERNS = [
   /hand is (raised|lowered)/i,
   /wants to join/i,
   /panel is (open|closed)/i,
-  /^mic_none/i,               // Material icon name leaking into text
+  /^mic_none/i,
   /MacBook (Pro|Air) Microphone/i,
   /^\s*[\w\s]+ is (presenting|speaking)\s*$/i,
+  // Material Design icon names that leak into aria text
+  /arrow_downward/i,
+  /arrow_upward/i,
+  /jump to bottom/i,
+  // Meet notification popup text
+  /Receive desktop notifications/i,
+  /Allowing notifications lets Meet/i,
+  /Not now.*Allow notifications/i,
+  // Meet UI labels that aren't speech
+  /^You\s*$/i,
+  /^(Hello\.?\s*)?arrow_/i,
 ];
 
 function isSystemMessage(text) {

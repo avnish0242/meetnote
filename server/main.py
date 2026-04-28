@@ -1,10 +1,13 @@
 import os
+import logging
 import anthropic
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 load_dotenv()  # loads ANTHROPIC_API_KEY from .env if present
+
+logger = logging.getLogger("meetnote")
 
 from server.models import AnalyzeRequest, AnalyzeResponse
 from server.analyzer import TranscriptAnalyzer, AnalysisError
@@ -38,8 +41,7 @@ async def analyze(request: AnalyzeRequest) -> AnalyzeResponse:
     try:
         result = await analyzer.analyze(request.transcript)
         return AnalyzeResponse(ok=True, result=result)
-    except (AnalysisError, Exception):
-        # Always return 200 — the extension must never show a broken state.
-        # Fallback gives the user their raw transcript even without Claude.
+    except (AnalysisError, Exception) as exc:
+        logger.error("analyze failed: %s: %s", type(exc).__name__, exc)
         raw = "\n".join(e.text for e in request.transcript)
         return AnalyzeResponse(ok=False, fallback=raw)
