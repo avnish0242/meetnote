@@ -114,18 +114,47 @@ function scrapeCurrentCaption() {
   }
 }
 
+// Caption text is speech-like: >20 chars, multiple words, not a system event.
+function isSpeechText(text) {
+  if (!text || text.length < 20) return false;
+  if (isSystemMessage(text)) return false;
+  return text.trim().split(/\s+/).length >= 3;
+}
+
+// Fallback: scan the mutation's changed node and its ancestors for speech-like
+// text positioned in the lower half of the viewport (where Meet renders captions).
+function findCaptionInMutation(mutations) {
+  for (const m of mutations) {
+    const node = m.type === 'characterData' ? m.target.parentElement : m.target;
+    if (!node || typeof node.getBoundingClientRect !== 'function') continue;
+    const rect = node.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.45) continue; // captions live in lower half
+    const text = node.textContent?.trim();
+    if (isSpeechText(text)) {
+      // Log discovered selector so we can add it to CAPTION_SELECTORS next time.
+      const jsname = node.closest?.('[jsname]')?.getAttribute('jsname');
+      if (jsname) console.info('[MeetNote] caption jsname discovered:', jsname);
+      return text;
+    }
+  }
+  return null;
+}
+
 // Debounced at 500ms — MutationObserver fires on every DOM change, not just new words.
 function startCaptionObserver() {
   if (observer) observer.disconnect();
-  observer = new MutationObserver(() => {
+  observer = new MutationObserver((mutations) => {
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(() => {
+      // Primary: try known selectors.
       const el = findCaptionEl();
-      if (el && el.textContent.trim()) appendToTranscript(el.textContent.trim());
+      if (el) { appendToTranscript(el.textContent.trim()); return; }
+      // Fallback: detect caption text by viewport position + speech shape.
+      const text = findCaptionInMutation(mutations);
+      if (text) appendToTranscript(text);
     }, 500);
   });
   observer.observe(document.body, { childList: true, subtree: true, characterData: true });
-  // Note: system messages are filtered in findCaptionEl via isSystemMessage().
 }
 
 // ── Transcript ───────────────────────────────────────────────────────────────
