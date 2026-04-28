@@ -58,22 +58,40 @@ function injectPanel() {
 // ── Caption Scraping ─────────────────────────────────────────────────────────
 
 // jsname selectors are more stable than class names across Meet UI updates.
-// Multiple selectors tried in order — Meet's DOM shifts between versions.
+// DO NOT use [aria-live] selectors — Meet uses aria-live for system announcements
+// (mic status, join alerts, panel state) which are NOT caption text.
 const CAPTION_SELECTORS = [
-  '[jsname="tgaKEf"]',         // caption text span (2024–2025)
-  '[jsname="YSxPC"]',          // caption wrapper (alternate)
-  '[jsname="tgaKEf"] span',    // nested span variant
-  '[jscontroller="SS8YOc"]',   // controller-based (some 2025 builds)
-  '[aria-live="polite"] span', // ARIA-based: most version-stable fallback
-  '[aria-live="polite"]',      // ARIA container itself
-  '.a4cQT span',               // class fallback (2024 builds)
-  '.CNusmb span',              // class fallback (older builds)
+  '[jsname="tgaKEf"]',       // caption text span (2024–2025)
+  '[jsname="YSxPC"]',        // caption wrapper (alternate)
+  '[jsname="tgaKEf"] span',  // nested span variant
+  '[jscontroller="SS8YOc"]', // controller-based (some 2025 builds)
+  '.a4cQT span',             // class fallback (2024 builds)
+  '.CNusmb span',            // class fallback (older builds)
 ];
+
+// Meet's aria-live regions broadcast system events that look like text but aren't speech.
+// Filter these out even if a selector accidentally matches them.
+const SYSTEM_MSG_PATTERNS = [
+  /^You (have |are )/i,
+  /joined the call/i,
+  /microphone is (on|off)/i,
+  /camera is (on|off)/i,
+  /hand is (raised|lowered)/i,
+  /wants to join/i,
+  /panel is (open|closed)/i,
+  /^mic_none/i,               // Material icon name leaking into text
+  /MacBook (Pro|Air) Microphone/i,
+  /^\s*[\w\s]+ is (presenting|speaking)\s*$/i,
+];
+
+function isSystemMessage(text) {
+  return SYSTEM_MSG_PATTERNS.some(p => p.test(text));
+}
 
 function findCaptionEl() {
   for (const sel of CAPTION_SELECTORS) {
     const el = document.querySelector(sel);
-    if (el && el.textContent.trim()) return el;
+    if (el && el.textContent.trim() && !isSystemMessage(el.textContent.trim())) return el;
   }
   return null;
 }
@@ -83,16 +101,16 @@ function scrapeCurrentCaption() {
   const el = findCaptionEl();
   if (el) {
     appendToTranscript(el.textContent.trim());
-    updateStatus(`Captured via: ${el.tagName.toLowerCase()}${el.className ? '.' + el.className.split(' ')[0] : ''}`);
+    updateStatus(`Captured via: ${el.getAttribute('jsname') || el.className || el.tagName}`);
   } else {
-    // Try to find any caption-like element to help diagnose selector mismatch.
-    const ariaLive = document.querySelector('[aria-live]');
-    const hint = ariaLive
-      ? `Found aria-live="${ariaLive.getAttribute('aria-live')}" but no text — are captions on?`
-      : 'No caption element found. Enable CC in Meet, then click Refresh.';
-    updateStatus(hint);
-    console.debug('[MeetNote] Tried selectors:', CAPTION_SELECTORS);
-    console.debug('[MeetNote] aria-live elements on page:', document.querySelectorAll('[aria-live]'));
+    updateStatus('No captions found. Enable CC in Meet (bottom toolbar), then click Refresh.');
+    console.debug('[MeetNote] Selectors tried:', CAPTION_SELECTORS);
+    // Log any jsname elements in the caption overlay area for selector discovery.
+    document.querySelectorAll('[jsname]').forEach(el => {
+      if (el.textContent.trim().length > 10) {
+        console.debug('[MeetNote] jsname candidate:', el.getAttribute('jsname'), '→', el.textContent.trim().slice(0, 60));
+      }
+    });
   }
 }
 
@@ -107,6 +125,7 @@ function startCaptionObserver() {
     }, 500);
   });
   observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  // Note: system messages are filtered in findCaptionEl via isSystemMessage().
 }
 
 // ── Transcript ───────────────────────────────────────────────────────────────
