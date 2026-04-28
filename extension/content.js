@@ -12,13 +12,19 @@ let observer = null;
 let debounceTimer = null;
 
 // Restore transcript from storage (crash recovery), then boot the panel.
-chrome.storage.local.get('meetnote_transcript', (data) => {
-  if (data.meetnote_transcript && Array.isArray(data.meetnote_transcript)) {
-    transcript = data.meetnote_transcript;
-  }
+try {
+  chrome.storage.local.get('meetnote_transcript', (data) => {
+    if (data.meetnote_transcript && Array.isArray(data.meetnote_transcript)) {
+      transcript = data.meetnote_transcript;
+    }
+    injectPanel();
+    startCaptionObserver();
+  });
+} catch {
+  // Extension context already invalid on inject — tab needs a manual refresh.
   injectPanel();
   startCaptionObserver();
-});
+}
 
 // ── Panel ────────────────────────────────────────────────────────────────────
 
