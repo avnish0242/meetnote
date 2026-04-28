@@ -140,12 +140,19 @@ function findCaptionInMutation(mutations) {
   return null;
 }
 
+// Returns false when the extension has been reloaded and chrome APIs are gone.
+function contextAlive() {
+  try { return !!chrome.runtime.id; } catch { return false; }
+}
+
 // Debounced at 500ms — MutationObserver fires on every DOM change, not just new words.
 function startCaptionObserver() {
   if (observer) observer.disconnect();
   observer = new MutationObserver((mutations) => {
+    if (!contextAlive()) { observer.disconnect(); return; }
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(() => {
+      if (!contextAlive()) { observer.disconnect(); return; }
       // Primary: try known selectors.
       const el = findCaptionEl();
       if (el) { appendToTranscript(el.textContent.trim()); return; }
@@ -162,7 +169,7 @@ function startCaptionObserver() {
 function appendToTranscript(text) {
   if (transcript.length > 0 && transcript[transcript.length - 1].text === text) return;
   transcript.push({ text, timestamp: Date.now() });
-  chrome.storage.local.set({ meetnote_transcript: transcript });
+  try { chrome.storage.local.set({ meetnote_transcript: transcript }); } catch { /* context gone */ }
   updateTranscriptUI();
 }
 
