@@ -30,6 +30,9 @@ Tools like Tactiq, Fireflies, and Otter.ai solve this, but they require a subscr
 - No cloud backend (local server means zero data leaves your machine, but requires a Python process running)
 - Haiku over Sonnet (5–10× faster, ~10× cheaper; for extraction from short text the quality difference is negligible)
 
+**A product detail worth noting — per-meeting transcript isolation:**
+The transcript auto-clears when you join a *different* meeting, but persists through page refreshes within the *same* meeting (crash recovery). This is implemented by storing the meeting code from the URL (`meet.google.com/abc-defg-hij`) alongside the transcript and comparing on load. Notes from your 10am call never bleed into your 11am call, and a browser crash mid-meeting doesn't wipe what you've captured. The manual Clear button still exists for when you want to reset within a meeting.
+
 ---
 
 ## Architecture

@@ -11,11 +11,22 @@ let lastResult = null;
 let observer = null;
 let debounceTimer = null;
 
-// Restore transcript from storage (crash recovery), then boot the panel.
+// Extract the unique meeting code from the URL (e.g. "abc-defg-hij").
+function meetingCode() {
+  const m = location.pathname.match(/\/([a-z]+-[a-z]+-[a-z]+)/i);
+  return m ? m[1] : location.pathname;
+}
+
+// Restore transcript from storage — but only if it belongs to THIS meeting.
+// Different meeting code = auto-clear, so notes from a previous call never
+// bleed into the current one. Same-meeting reload keeps the transcript (crash recovery).
 try {
-  chrome.storage.local.get('meetnote_transcript', (data) => {
-    if (data.meetnote_transcript && Array.isArray(data.meetnote_transcript)) {
+  chrome.storage.local.get(['meetnote_transcript', 'meetnote_meeting'], (data) => {
+    const sameMeeting = data.meetnote_meeting === meetingCode();
+    if (sameMeeting && Array.isArray(data.meetnote_transcript)) {
       transcript = data.meetnote_transcript;
+    } else if (!sameMeeting && data.meetnote_transcript) {
+      chrome.storage.local.remove(['meetnote_transcript', 'meetnote_meeting']);
     }
     injectPanel();
     startCaptionObserver();
@@ -194,14 +205,16 @@ function appendToTranscript(text) {
   } else {
     transcript.push({ text, timestamp: Date.now() });
   }
-  try { chrome.storage.local.set({ meetnote_transcript: transcript }); } catch { /* context gone */ }
+  try {
+    chrome.storage.local.set({ meetnote_transcript: transcript, meetnote_meeting: meetingCode() });
+  } catch { /* context gone */ }
   updateTranscriptUI();
 }
 
 function clearTranscript() {
   transcript = [];
   lastResult = null;
-  chrome.storage.local.remove('meetnote_transcript');
+  chrome.storage.local.remove(['meetnote_transcript', 'meetnote_meeting']);
   document.getElementById('mn-output').innerHTML = '';
   document.getElementById('mn-copy').style.display = 'none';
   updateTranscriptUI();
